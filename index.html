@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>无人机旅游航拍控制系统</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        body {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+            padding: 2rem;
+            position: relative;
+            /* 已删除 overflow: hidden，恢复页面滚动 */
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 16px;
+            padding: 2.5rem;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 3rem;
+        }
+        .header h1 {
+            color: #2d3748;
+            font-size: 2.5rem;
+            margin-bottom: 0.5rem;
+        }
+        .header p {
+            color: #718096;
+            font-size: 1.1rem;
+        }
+        .control-section {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 2rem;
+            margin-bottom: 3rem;
+        }
+        .control-btn {
+            flex: 1;
+            min-width: 200px;
+            color: white;
+            border: none;
+            border-radius: 12px;
+            padding: 1.5rem 2rem;
+            font-size: 1.4rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+        .takeoff-btn {
+            background: #4299e1;
+        }
+        .takeoff-btn:hover {
+            background: #3182ce;
+            transform: translateY(-2px);
+        }
+        .land-btn {
+            background: #48bb78;
+        }
+        .land-btn:hover {
+            background: #38a169;
+            transform: translateY(-2px);
+        }
+        .timer {
+            flex: 1;
+            min-width: 200px;
+            background: #f8f9fa;
+            border-radius: 12px;
+            padding: 1.5rem 2rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+        }
+        .timer-title {
+            color: #718096;
+            font-size: 1rem;
+            margin-bottom: 0.5rem;
+        }
+        .timer-display {
+            color: #2d3748;
+            font-size: 2.2rem;
+            font-weight: 700;
+        }
+        .shooting-modes {
+            margin-top: 2rem;
+            margin-bottom: 3rem;
+        }
+        .section-title {
+            color: #2d3748;
+            font-size: 1.8rem;
+            margin-bottom: 1.5rem;
+            border-left: 4px solid #4299e1;
+            padding-left: 1rem;
+        }
+        .mode-note {
+            color: #718096;
+            margin-bottom: 1rem;
+            font-size: 1rem;
+        }
+        .modes-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+            gap: 1.2rem;
+        }
+        .mode-btn {
+            background: #f0f8fb;
+            color: #2d3748;
+            border: 2px solid #e8f4f8;
+            border-radius: 10px;
+            padding: 1rem;
+            font-size: 1.1rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: center;
+        }
+        .mode-btn.selected {
+            background: #e8f4f8;
+            border-color: #4299e1;
+            color: #4299e1;
+        }
+        .mode-btn:hover {
+            background: #e8f4f8;
+            border-color: #4299e1;
+            transform: translateY(-2px);
+        }
+        /* 开始拍摄按钮样式 */
+        .start-shoot-btn {
+            display: block;
+            margin: 0 auto 3rem; /* 增加底部间距，避免贴紧页脚 */
+            background: #ed8936;
+            color: white;
+            border: none;
+            border-radius: 12px;
+            padding: 1.5rem 3rem;
+            font-size: 1.4rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 12px rgba(237,137,54,0.3);
+        }
+        .start-shoot-btn:hover {
+            background: #dd6b20;
+            transform: translateY(-2px);
+        }
+        /* 全屏等待画面样式 */
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(0,0,0,0.8);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+        .loading-overlay.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+        /* 加载动画（转圈圈） */
+        .spinner {
+            width: 60px;
+            height: 60px;
+            border: 6px solid rgba(255,255,255,0.2);
+            border-top: 6px solid #4299e1;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 1.5rem;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .loading-text {
+            color: white;
+            font-size: 1.5rem;
+            text-align: center;
+        }
+        .footer {
+            text-align: center;
+            margin-top: 2rem;
+            color: #718096;
+            font-size: 0.95rem;
+            padding-bottom: 2rem; /* 增加底部内边距，优化滚动体验 */
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 头部标题 -->
+        <div class="header">
+            <h1>翼翔智慧航拍</h1>
+            <p>「你的最佳旅游摄影师」</p >
+        </div>
+
+        <!-- 核心控制区：起飞+降落按钮 + 计时器 -->
+        <div class="control-section">
+            <button class="control-btn takeoff-btn" id="takeoffBtn">一键起飞</button>
+            <button class="control-btn land-btn" id="landBtn">一键降落</button>
+            <div class="timer">
+                <div class="timer-title">使用时长</div>
+                <div class="timer-display" id="timerDisplay">00:00:00</div>
+            </div>
+        </div>
+
+        <!-- 拍摄模式选择区（多选，需至少选1个运镜+1个智能跟随） -->
+        <div class="shooting-modes">
+            <h2 class="section-title">运镜模式选择</h2>
+            <p class="mode-note">请选择1个及以上运镜模式，选择完点击开始拍摄即可</p >
+            <div class="modes-grid">
+                <button class="mode-btn" data-mode="渐远">渐远</button>
+                <button class="mode-btn" data-mode="远景环绕">远景环绕</button>
+                <button class="mode-btn" data-mode="中景环绕">中景环绕</button>
+                <button class="mode-btn" data-mode="近景环绕">近景环绕</button>
+                <button class="mode-btn" data-mode="抬头前飞">抬头前飞</button>
+                <button class="mode-btn" data-mode="横滚前飞">横滚前飞</button>
+                <button class="mode-btn" data-mode="缩放变焦">缩放变焦</button>
+                <button class="mode-btn" data-mode="希区柯克变焦">希区柯克变焦</button>
+                <button class="mode-btn" data-mode="冲天">冲天</button>
+                <button class="mode-btn" data-mode="平拍旋转">平拍旋转</button>
+                <button class="mode-btn" data-mode="智能跟随">智能跟随</button>
+            </div>
+        </div>
+
+        <!-- 开始拍摄按钮 -->
+        <button class="start-shoot-btn" id="startShootBtn">开始拍摄</button>
+
+        <!-- 页脚 -->
+        <div class="footer">
+            <p>© 翼翔低空产业有限公司| 如遇到任何问题请联系售后17309800079</p >
+        </div>
+    </div>
+
+    <!-- 全屏等待画面（默认隐藏） -->
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="spinner"></div>
+        <div class="loading-text">正在跳转无人机实时画面...</div>
+    </div>
+
+    <script>
+        // 计时器核心逻辑
+        const takeoffBtn = document.getElementById('takeoffBtn');
+        const landBtn = document.getElementById('landBtn');
+        const timerDisplay = document.getElementById('timerDisplay');
+        let seconds = 0;
+        let timerInterval = null;
+        let isFlying = false;
+
+        // 起飞按钮：启动计时器（仅首次点击有效）
+        takeoffBtn.addEventListener('click', () => {
+            if (!isFlying) {
+                isFlying = true;
+                timerInterval = setInterval(() => {
+                    seconds++;
+                    const hours = Math.floor(seconds / 3600).toString().padStart(2, '0');
+                    const minutes = Math.floor((seconds % 3600) / 60).toString().padStart(2, '0');
+                    const secs = (seconds % 60).toString().padStart(2, '0');
+                    timerDisplay.textContent = `${hours}:${minutes}:${secs}`;
+                }, 1000);
+            }
+        });
+
+        // 降落按钮：停止计时器（仅飞行中有效）
+        landBtn.addEventListener('click', () => {
+            if (isFlying) {
+                isFlying = false;
+                clearInterval(timerInterval);
+                timerInterval = null;
+            }
+        });
+
+        // 拍摄模式多选逻辑（点击切换选中状态）
+        const modeBtns = document.querySelectorAll('.mode-btn');
+        modeBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                btn.classList.toggle('selected');
+            });
+        });
+
+        // 开始拍摄按钮逻辑 - 显示全屏等待画面
+        const startShootBtn = document.getElementById('startShootBtn');
+        const loadingOverlay = document.getElementById('loadingOverlay');
+        
+        startShootBtn.addEventListener('click', () => {
+            loadingOverlay.classList.add('active'); // 显示等待画面
+            // 若需自动关闭等待画面，取消下方注释（3秒后关闭）
+            // setTimeout(() => { loadingOverlay.classList.remove('active'); }, 3000);
+        });
+    </script>
+</body>
+</html>
